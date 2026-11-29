@@ -21,8 +21,8 @@
 #editTransactionModal .modal-body {
     display: flex !important;
     flex-direction: column !important;
-    /* 5.2.2：只让表单内部的滚动区滚动；外层不再跟着 iOS 键盘一起被顶走 */
-    overflow: hidden !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
     flex: 1 !important;
     min-height: 0;
     padding-top: 6px !important;
@@ -638,20 +638,14 @@
 /* 分类卡片：固定高度约展示 4 行，多余分类滚动查看 */
 .tm-cat-card .cat-grid {
     max-height: 210px;
-    overflow-x: hidden;
     overflow-y: auto;
     padding: 2px 2px 2px;
     gap: 6px 4px;
-    /* 5.2.1：列数 / 图标大小由设置页的“记账窗口样式”滑块控制（--tstyle-* 在 #editTransactionModal 上） */
-    grid-template-columns: repeat(var(--tstyle-cols, 4), minmax(0, 1fr));
 }
-.tm-cat-card .cat-icon-circle {
-    width: min(var(--tstyle-icon, 40px), 100%);
-    height: auto;
-    aspect-ratio: 1;
-    font-size: calc(var(--tstyle-icon, 40px) * 0.4);
-}
-.tm-cat-card .cat-grid-item .cat-name { font-size: 0.64rem; }
+/* 每行个数 / 图标大小：设置里的滑块写到 <html> 的 --trans-cat-cols / --trans-cat-icon（js/63-trans-sizes.js），没设置时用这里的默认值 */
+.tm-cat-card .cat-grid { grid-template-columns: repeat(var(--trans-cat-cols, 4), 1fr); }
+.tm-cat-card .cat-icon-circle { width: var(--trans-cat-icon, 40px); height: var(--trans-cat-icon, 40px); font-size: calc(var(--trans-cat-icon, 40px) * 0.4); }
+.tm-cat-card .cat-grid-item .cat-name { font-size: 0.64rem; max-width: calc(var(--trans-cat-icon, 40px) + 20px); }
 /* 拆分入口：分类卡头部的文字按钮（原 26px 图标太小，手机上不好点） */
 .tm-split-btn {
     width: auto;
@@ -723,8 +717,8 @@
     border-top: none;
 }
 
-/* ═══════════ 5.1.1：新增/编辑收支 —— 大金额、数字键盘、日期快捷、保存并再记、备注联想 ═══════════ */
-.tm-amount-card.tm-amount-big { padding: 14px 16px 10px; cursor: pointer; }
+/* ═══════════ 新增/编辑收支 —— 大金额、数字键盘、日期快捷、保存并再记、备注联想 ═══════════ */
+.tm-amount-card.tm-amount-big { padding: 8px 12px 6px; cursor: pointer; }   /* 左右 12px 与其他卡片一致 */
 /* 收支金额字号与转账金额保持一致（转账实际显示：符号 1.6rem / 数字 1.6rem） */
 .tm-amount-card.tm-amount-big .amount-currency { font-size: 1.6rem; }
 .tm-amount-card.tm-amount-big .amount-input-v2 {
@@ -733,22 +727,23 @@
 }
 .tm-amount-card.tm-amount-big .amount-input-v2::placeholder { color: var(--bs-secondary-color); opacity: .45; }
 .amount-kb-toggle {
-    flex-shrink: 0; border: 0; background: transparent; padding: 5px 8px; border-radius: 10px;
+    flex-shrink: 0; border: 0; background: transparent; padding: 3px 6px; border-radius: 10px;
     color: var(--bs-secondary-color); font-size: 1.25rem; line-height: 1;
 }
 .amount-kb-toggle.active { color: var(--bs-primary); background: rgba(var(--bs-primary-rgb), 0.12); }
 .amount-expr-hint { text-align: right; padding-top: 2px; font-size: 0.95rem; font-weight: 600; color: var(--bs-secondary-color); font-variant-numeric: tabular-nums; }
 .amount-expr-hint.is-bad { color: var(--app-expense); }
 
+/* 键盘：1 2 3 ⌫ / 4 5 6 － / 7 8 9 ＋ / 再记(删除) 0 . 保存
+   没有 C 和 =：长按退格清空，保存时自动算出算式结果；键盘显示时用它的「再记 / 保存」代替底部保存栏。
+   左右不留内边距：键盘和上面的分类 / 日期 / 金额卡片同宽（它们都在 .modal-body 的内边距之内）。
+   （紧凑布局只额外留出左右边距，见 css/45） */
 .amount-keypad {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
-    flex: none;
-    /* 5.2.2：按键整体上移，别贴着屏幕底边 */
-    padding: 8px 10px calc(14px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--bs-border-color);
+    flex: none; padding: 2px 0 calc(8px + env(safe-area-inset-bottom, 0px));
 }
 .amount-keypad button {
-    height: var(--tstyle-key, 46px); border: 0; border-radius: 12px;
+    height: var(--trans-key-h, 48px); border: 0; border-radius: 12px;   /* 设置里的“键盘按键高度”，默认 48px */
     background: var(--bs-tertiary-bg); color: var(--bs-body-color);
     font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums;
     touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -760,6 +755,33 @@
 .amount-keypad .kp-eq { color: var(--bs-secondary-color); }
 .amount-keypad .kp-eq.is-ready { background: var(--bs-primary); color: var(--app-on-primary); }
 .amount-keypad button:disabled { opacity: .4; }
+.amount-keypad [data-k="clear"], .amount-keypad [data-k="="] { display: none; }
+.amount-keypad .kp-c { display: flex; align-items: center; justify-content: center; }
+.amount-keypad [data-k="1"] { order: 1; }
+.amount-keypad [data-k="2"] { order: 2; }
+.amount-keypad [data-k="3"] { order: 3; }
+.amount-keypad [data-k="back"] { order: 4; }
+.amount-keypad [data-k="4"] { order: 5; }
+.amount-keypad [data-k="5"] { order: 6; }
+.amount-keypad [data-k="6"] { order: 7; }
+.amount-keypad [data-k="-"] { order: 8; }
+.amount-keypad [data-k="7"] { order: 9; }
+.amount-keypad [data-k="8"] { order: 10; }
+.amount-keypad [data-k="9"] { order: 11; }
+.amount-keypad [data-k="+"] { order: 12; }
+.amount-keypad [data-k="left"] { order: 13; }
+.amount-keypad [data-k="0"] { order: 14; }
+.amount-keypad [data-k="."] { order: 15; }
+.amount-keypad [data-k="save"] { order: 16; }
+.amount-keypad .kp-left { font-size: 0.95rem; font-weight: 600; color: var(--bs-body-color); }
+.amount-keypad .kp-left.is-del { color: var(--app-expense); }
+.amount-keypad .kp-save { background: var(--bs-primary); color: var(--app-on-primary); font-size: 1.05rem; }
+.amount-keypad .kp-save:active { filter: brightness(.9); background: var(--bs-primary); }
+
+/* 底部保存栏：数字键盘显示时由键盘里的「保存」代替；点了备注 / 标签（键盘临时收起，输入完自动回来）时也隐藏；
+   只有系统键盘模式 / 拆分 / 只读查看这几种键盘不会回来的情况才出现 */
+#edit-transaction-form.kp-on #trans-amount-bar,
+#edit-transaction-form.kp-typing #trans-amount-bar { display: none; }
 
 .tm-date-chips { display: flex; gap: 6px; padding: 8px 2px 2px; }
 .tm-date-chips button {
@@ -788,281 +810,3 @@
 .desc-suggest-list li:active { background: rgba(var(--bs-primary-rgb), 0.1); }
 .desc-suggest-list .ds-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
 .desc-suggest-list .ds-meta { flex-shrink: 0; font-size: 0.74rem; color: var(--bs-secondary-color); }
-
-/* ════════════════════════════════════════════════════════════
-   5.2.1：记账窗口样式（经典 / 紧凑）
-   - 大小设置（列数 / 图标 / 按键高度）由 js/61-trans-form-style.js 写到 #editTransactionModal 的 CSS 变量
-   - 紧凑模式：分类优先，账户/日期/标签/图片收成胶囊，备注与金额同一行，再记/保存嵌进键盘
-   - 紧凑只作用于支出/收入表单；转账表单完全不变
-   ════════════════════════════════════════════════════════════ */
-#editTransactionModal {
-    --tstyle-cols: 4;
-    --tstyle-icon: 40px;
-    --tstyle-key: 46px;
-}
-
-/* 键盘底部两个动作键（再记 / 删除）与保存键 */
-.amount-keypad .kp-action { font-size: 0.92rem; font-weight: 600; }
-.amount-keypad .kp-again { color: var(--bs-body-color); background: var(--bs-tertiary-bg); }
-.amount-keypad .kp-del { color: var(--app-expense); background: var(--bs-tertiary-bg); }
-.amount-keypad .kp-save { background: var(--bs-primary); color: var(--app-on-primary); font-size: 1rem; }
-.amount-keypad .kp-save:disabled { opacity: 0.5; }
-
-/* 底部保存栏：默认隐藏（5.2.1 起再记/保存在键盘里）。
-   JS 只在“没有数字键盘”的兜底场景（系统键盘模式、拆分模式）把它显示出来：display 由 JS 设为 block */
-#trans-amount-bar { display: none; }
-
-/* 紧凑面板（经典模式下不显示） */
-.compact-panel {
-    display: none;
-    flex: 1;
-    min-height: 0;
-    flex-direction: column;
-    padding: 0 12px 2px;
-    touch-action: pan-y;
-}
-.trans-modal-v2.trans-compact #edit-transaction-form > .trans-scroll-area { display: none; }
-.trans-modal-v2.trans-compact .compact-panel { display: flex; }
-
-/* 分类优先：标题行 + 可滚动的分类网格，占满剩余高度 */
-.compact-cat-head {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 2px 2px 2px;
-}
-.compact-cat-head > span:first-child {
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: var(--bs-secondary-color);
-}
-.compact-cat-scroll {
-    flex: 1;
-    min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-}
-.compact-cat-scroll::-webkit-scrollbar { width: 4px; }
-.compact-cat-scroll::-webkit-scrollbar-thumb { background: var(--bs-border-color); border-radius: 4px; }
-.compact-cat-scroll::-webkit-scrollbar-track { background: transparent; }
-.compact-cat-scroll .cat-grid {
-    max-height: none;
-    overflow: visible;
-    padding: 4px 2px 10px;
-    gap: 12px 6px;
-    grid-template-columns: repeat(var(--tstyle-cols, 4), minmax(0, 1fr));
-}
-.compact-cat-scroll .cat-icon-circle {
-    width: min(var(--tstyle-icon, 44px), 100%);
-    height: auto;
-    aspect-ratio: 1;
-    font-size: calc(var(--tstyle-icon, 44px) * 0.42);
-}
-.compact-cat-scroll .cat-grid-item { gap: 6px; }
-.compact-cat-scroll .cat-name { font-size: 0.68rem; max-width: 76px; }
-
-/* 图片：紧凑模式下只有已经有缩略图时才占位置 */
-.compact-attach-slot { flex-shrink: 0; }
-.compact-attach-slot .tm-card {
-    background: var(--bs-tertiary-bg);
-    padding: 8px 12px;
-    margin-bottom: 6px;
-}
-.compact-attach-slot #attachment-section { display: none; }
-.compact-attach-slot #attachment-section.has-thumbs { display: block; }
-
-/* 胶囊行：账户 / 日期 / 标签 / 图片 */
-.compact-toolbar {
-    flex-shrink: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 0;
-    min-width: 0;
-}
-.compact-toolbar .acc-select-wrapper {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 48%;
-    height: 32px;
-    padding: 0 10px;
-    border-radius: 999px;
-    background: var(--bs-tertiary-bg);
-}
-.compact-toolbar .acc-select-wrapper .tm-combo-trigger {
-    height: auto;
-    padding: 0;
-    gap: 5px;
-    min-width: 0;
-}
-.compact-toolbar .tm-combo-trigger,
-.compact-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    flex: 0 1 auto;
-    height: 32px;
-    padding: 0 10px;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: var(--bs-tertiary-bg);
-    color: var(--bs-body-color);
-    font-size: 0.78rem;
-    font-weight: 600;
-    line-height: 1;
-    white-space: nowrap;
-    min-width: 0;
-}
-/* 胶囊只按内容占宽；标签内容长时整枚换到下一行，不挤压账户/日期 */
-.compact-pill { flex: 0 0 auto; }
-/* 有标签时把标签胶囊排到最后：放不下就整枚换行，图片仍和账户/日期在上一行 */
-.compact-toolbar.has-tags #compact-tag-pill { order: 10; }
-.compact-toolbar .tm-row-icon {
-    width: 18px;
-    height: 18px;
-    font-size: 0.68rem;
-    border-radius: 5px;
-}
-.compact-pill i { font-size: 0.8rem; color: var(--bs-secondary-color); }
-.compact-pill.has-value {
-    color: var(--bs-primary);
-    background: rgba(var(--bs-primary-rgb), 0.14);
-}
-.compact-pill.has-value i { color: var(--bs-primary); }
-.compact-pill .cp-label {
-    min-width: 0;
-    max-width: 96px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.compact-toolbar .tm-row-value { flex: 0 1 auto; font-size: 0.78rem; font-weight: 600; }
-.compact-toolbar .acc-trigger-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* 标签编辑：点“标签”胶囊后在屏幕上方展开，带完成按钮 */
-.compact-editor {
-    display: none;
-    flex-shrink: 0;
-    align-items: center;
-    gap: 6px;
-    margin: 0 0 8px;
-}
-.trans-modal-v2.compact-editing-tag .compact-editor { display: flex; }
-.compact-editor-box { flex: 1; min-width: 0; position: relative; }
-.compact-editor-box .tm-card.tm-meta-box {
-    margin: 0;
-    height: 46px;
-    border: 1px solid transparent;
-    background: var(--bs-tertiary-bg);
-}
-.compact-editor-box .tm-card.tm-meta-box:focus-within {
-    border-color: var(--bs-primary);
-    background: var(--bs-body-bg);
-}
-.compact-editor-box .tm-meta-input { font-size: 0.88rem; }
-.compact-editor-done {
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    border: none;
-    border-radius: 50%;
-    background: var(--bs-primary);
-    color: var(--app-on-primary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.1rem;
-}
-.compact-editor-done:active { transform: scale(0.95); }
-
-/* 备注 + 金额同一行 */
-.compact-amount-row {
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    height: 48px;
-    padding: 0 12px;
-    margin: 0 0 8px;
-    border: 1px solid transparent;
-    border-radius: 12px;
-    background: var(--bs-tertiary-bg);
-}
-.compact-amount-row:focus-within {
-    border-color: var(--bs-primary);
-    background: var(--bs-body-bg);
-}
-.compact-note-slot { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; }
-.compact-note-slot .desc-suggest-wrap { flex: 1; min-width: 0; }
-.compact-note-slot .tm-card.tm-meta-box {
-    height: auto;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-}
-.compact-note-slot .tm-meta-input { font-size: 0.9rem; }
-.compact-note-slot .tm-row-chevron { display: none; }
-.compact-amt-slot {
-    position: relative;
-    flex: 0 0 auto;
-    display: flex;
-    justify-content: flex-end;
-    width: 44%;
-    max-width: 190px;
-}
-.compact-amt-slot .tm-card.tm-amount-card {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-}
-.compact-amt-slot .amount-input-row-v3 { gap: 4px; }
-.compact-amt-slot .amount-currency { font-size: 1.05rem; }
-.compact-amt-slot .amount-input-v2 { font-size: 1.2rem; text-align: right; }
-.compact-amt-slot .amount-kb-toggle { font-size: 1rem; padding: 3px 4px; }
-.compact-amt-slot .amount-expr-hint {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 2px);
-    padding-top: 0;
-    font-size: 0.75rem;
-    z-index: 2;
-}
-
-/* 点备注：分类 / 胶囊 / 图片收起，备注+金额行抬到屏幕上方，联想列表在它下面铺满整行 */
-.trans-modal-v2.compact-editing-note .compact-cat-head,
-.trans-modal-v2.compact-editing-note .compact-cat-scroll,
-.trans-modal-v2.compact-editing-note .compact-toolbar,
-.trans-modal-v2.compact-editing-note .compact-attach-slot { display: none; }
-.trans-modal-v2.compact-editing-note .compact-amount-row { position: relative; margin-top: 0; }
-.trans-modal-v2.compact-editing-note .compact-note-slot .desc-suggest-wrap { position: static; }
-.trans-modal-v2.compact-editing-note .desc-suggest-list {
-    left: 0;
-    right: 0;
-    top: calc(100% + 4px);
-    max-height: min(46vh, 320px);
-}
-
-/* 点标签：标签编辑器抬到上方，其余内容收起 */
-.trans-modal-v2.compact-editing-tag .compact-cat-head,
-.trans-modal-v2.compact-editing-tag .compact-cat-scroll,
-.trans-modal-v2.compact-editing-tag .compact-toolbar,
-.trans-modal-v2.compact-editing-tag .compact-attach-slot,
-.trans-modal-v2.compact-editing-tag .compact-amount-row { display: none; }
-
-/* 只读查看：胶囊不可点 */
-.trans-modal-v2.view-only #compact-tag-pill,
-.trans-modal-v2.view-only #compact-img-pill { pointer-events: none; opacity: 0.6; }
