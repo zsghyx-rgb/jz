@@ -121,7 +121,7 @@ html[data-trans-layout="compact"] #editTransactionModal .tmc-memo-left { flex: 1
 html[data-trans-layout="compact"] #editTransactionModal .tmc-memo-left .desc-suggest-wrap { position: static; }
 html[data-trans-layout="compact"] #editTransactionModal .tmc-memo-left #desc-collapse-wrap { background: transparent; margin: 0; height: 46px; padding: 0 10px; }
 html[data-trans-layout="compact"] #editTransactionModal .tmc-memo-left #desc-collapse-wrap .tm-row-chevron { display: none; }
-html[data-trans-layout="compact"] #editTransactionModal .tmc-memo-left .tm-meta-input { font-size: 0.9rem; }
+html[data-trans-layout="compact"] #editTransactionModal .tmc-memo-left .tm-meta-input { font-size: 16px; }   /* ≥16px：iOS 聚焦不会自动放大页面 */
 html[data-trans-layout="compact"] #editTransactionModal #edit-transaction-form.split-mode #tmc-memo-wrap { display: none; }
 html[data-trans-layout="compact"] #editTransactionModal .tmc-memo-right {
     flex: none; display: flex; align-items: center; margin-left: 4px; padding-left: 10px;
@@ -144,37 +144,52 @@ html[data-trans-layout="compact"] #editTransactionModal .amount-keypad { padding
 /* 只读查看：胶囊不可点（附件胶囊除外，能打开预览） */
 html[data-trans-layout="compact"] #editTransactionModal .trans-modal-v2.view-only .tmc-pill:not(#tmc-att-pill) { pointer-events: none; }
 
-/* ── 系统键盘：弹窗高度跟随 iOS 的可视区（visualViewport），输入框紧贴系统键盘上沿 ──
-   点备注 / 标签（或系统键盘模式下的金额）时，js/61 给弹窗加上 .tmc-typing，并把 visualViewport 的高度 / 偏移写进
-   --tmc-vvh / --tmc-vvt：弹窗内容区 = “屏幕上没被键盘挡住的那一块”。于是：
-   1) 数字键盘已被临时收起，表单底部就是 备注行（或标签行），正好贴在系统键盘正上方；分类区在上方被压矮（里面自己滚动）；
-   2) iOS 为了露出输入框会把页面整体往上顶（visualViewport.offsetTop > 0），这里用 translateY 抵消，弹窗不会跑到屏幕上沿外；
-   3) 联想列表 / “相似备注推荐分类”提示向上弹出，直接盖在分类图标上面（见下）。
-   标签输入时把标签行挪到备注行下面（order），让标签输入框才是最贴键盘的那一行。 */
-html[data-trans-layout="compact"] #editTransactionModal.tmc-typing .modal-content {
-    height: var(--tmc-vvh, 100dvh) !important; max-height: var(--tmc-vvh, 100dvh) !important;
-    transform: translateY(var(--tmc-vvt, 0px));
-    padding-bottom: var(--tmc-kb-gap, 0px);   /* 输入框与系统键盘之间的额外间距：默认 0 = 紧贴；若 iOS 26 键盘上方的悬浮条挡住输入框，改大（如 44px） */
+/* ── 系统键盘：输入条悬浮在“可视区底部”，紧贴系统键盘上沿（5.2.2 起） ──
+   点备注 / 标签（或系统键盘模式下的金额）时，js/61 给弹窗加上 .tmc-typing，并把“键盘顶部到屏幕底部的距离”写进 --tmc-kbb
+   （= 布局视口高度 − (visualViewport.offsetTop + visualViewport.height)，iOS 把页面顶起时也会随 scroll 事件更新）。
+   备注行（含金额）/ 标签行在这期间改成 position: fixed 的悬浮输入条，贴在 bottom: --tmc-kbb 处：
+   1) 弹窗本身不再缩放 / 位移，分类区不会被压矮，输入条直接盖在分类图标上；
+   2) 数字键盘此时已被临时收起（_padTempHidden），输入条下面就是系统键盘；
+   3) 联想列表 / “相似备注推荐分类”提示从输入条上方向上弹出；
+   4) 标签输入时：标签条在最下面（最贴键盘），备注条叠在它上面。
+   --tmc-kb-gap：输入条与键盘之间的额外间距，默认 0 = 紧贴；iOS 26 键盘上方的悬浮条若挡住输入条，改大（如 44px）。 */
+html[data-trans-layout="compact"] #editTransactionModal {
+    --tmc-bar-pad: 6px;      /* 输入条上下内边距 */
+    --tmc-tag-h: 54px;       /* 标签条整体高度（42px 输入框 + 上下内边距），标签输入时备注条要叠在它上面 */
 }
-html[data-trans-layout="compact"] #editTransactionModal.tmc-typing #edit-transaction-form .trans-scroll-area { min-height: 0; }
-html[data-trans-layout="compact"] #editTransactionModal.tmc-typing-tags #tmc-memo-wrap { order: 1; }
-html[data-trans-layout="compact"] #editTransactionModal.tmc-typing-tags #tmc-tagrow { order: 2; }
+html[data-trans-layout="compact"] #editTransactionModal.tmc-typing #tmc-memo-wrap,
+html[data-trans-layout="compact"] #editTransactionModal.tmc-typing-tags #tmc-tagrow {
+    position: fixed; left: 0; right: 0; z-index: 1056; box-sizing: border-box; margin: 0;
+    padding: var(--tmc-bar-pad) 12px;
+    background: var(--bs-body-bg); border-top: 1px solid var(--bs-border-color);
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.08);
+}
+html[data-trans-layout="compact"] #editTransactionModal.tmc-typing #tmc-memo-wrap {
+    bottom: calc(var(--tmc-kbb, 0px) + var(--tmc-kb-gap, 0px));
+}
+html[data-trans-layout="compact"] #editTransactionModal.tmc-typing-tags #tmc-tagrow {
+    bottom: calc(var(--tmc-kbb, 0px) + var(--tmc-kb-gap, 0px));
+}
+html[data-trans-layout="compact"] #editTransactionModal.tmc-typing-tags #tmc-memo-wrap {
+    bottom: calc(var(--tmc-kbb, 0px) + var(--tmc-kb-gap, 0px) + var(--tmc-tag-h));
+    box-shadow: none;
+}
+/* 输入条内的输入框保持 16px 以上：iOS 对小于 16px 的输入框聚焦时会自动放大页面（见 css/40 .tm-meta-input） */
 
 /* 联想列表向上弹出（备注：相对备注行；标签：相对标签输入框），盖在分类图标 / 文字之上 */
 html[data-trans-layout="compact"] #editTransactionModal .tmc-memo-left .desc-suggest-list {
-    top: auto; bottom: calc(100% + 6px);
-    max-height: min(224px, calc(var(--tmc-vvh, 100dvh) - 150px));
+    top: auto; bottom: calc(100% + 10px);
+    max-height: min(224px, calc(100dvh - var(--tmc-kbb, 0px) - 160px));
 }
 html[data-trans-layout="compact"] #editTransactionModal .tmc-tagrow .tag-suggest-list {
-    top: auto; bottom: calc(100% + 12px); left: -30px; width: calc(100% + 30px);
-    max-height: min(200px, calc(var(--tmc-vvh, 100dvh) - 150px));
+    top: auto; bottom: calc(100% + 16px); left: -30px; width: calc(100% + 30px);
+    max-height: min(200px, calc(100dvh - var(--tmc-kbb, 0px) - 220px));
     border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
 }
 html[data-trans-layout="compact"] #editTransactionModal .tmc-tagrow .tag-suggest-list li a { padding: 9px 14px; font-size: 0.92rem; }
-/* “相似备注推荐分类”提示：输入时悬浮在备注行正上方（不撑高布局），实底色，盖住下面的分类 */
-html[data-trans-layout="compact"] #editTransactionModal.tmc-typing .tmc-memo-wrap { position: relative; }
+/* “相似备注推荐分类”提示：输入时悬浮在备注条正上方（不撑高布局），实底色，盖住下面的分类 */
 html[data-trans-layout="compact"] #editTransactionModal.tmc-typing #tmc-hint {
-    position: absolute; left: 0; right: 0; bottom: calc(100% + 4px); z-index: 1056;
+    position: absolute; left: 12px; right: 12px; bottom: calc(100% + 4px); z-index: 1056;
 }
 html[data-trans-layout="compact"] #editTransactionModal.tmc-typing #tmc-hint #edit-trans-desc-hint {
     margin: 0 !important; padding: 6px 10px !important; border-radius: 10px !important;
