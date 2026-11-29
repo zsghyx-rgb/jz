@@ -334,7 +334,7 @@ function diffBackupVsCurrent(backupData, currentData) {
 
 /** 把备份装进内存，并让界面数组和配置全局按备份重建。
  *  顺序不能错：先把备份当作内存真数据，再让全局数组按它重建，中间不能经过 saveUserData()——
- *  它会用当前界面数组和当前的分类/汇率/预算等全局把刚装入的备份覆盖掉（见 ARCHITECTURE.md）。 */
+ *  它会用当前界面数组和当前的分类/汇率/预算等全局把刚装入的备份覆盖掉（见 docs/architecture/state.md「内存 ↔ 界面数组对账与删除登记」）。 */
 function applyBackupLocally(backup) {
     // 统一把时间戳提到现在：让恢复的内容在各设备上都算“最新”，覆盖旧版本
     const now = Date.now();

@@ -220,22 +220,22 @@ function tmcInitEvents() {
     // 点别处：收起面板
     document.addEventListener('click', e => { if (tmcOn() && !e.target.closest('#tmc-bar')) tmcClosePops(); });
 
-    // 点备注 / 标签（或系统键盘模式下的金额）：让弹窗高度 = iOS 的可视区（屏幕上没被系统键盘挡住的部分），
-    // 于是备注行 / 标签行正好贴在系统键盘上方；联想列表和提示向上弹出（css/45）。
-    // 做法：聚焦时给弹窗加 .tmc-typing（标签输入再加 .tmc-typing-tags），把 visualViewport 的高度 / 偏移写进 --tmc-vvh / --tmc-vvt；
-    // 键盘弹出 / 收起 / iOS 顶起页面时 visualViewport 会触发 resize / scroll，随时重算；失焦后还原。
+    // 点备注 / 标签（或系统键盘模式下的金额）：备注条 / 标签条悬浮到“可视区底部”，紧贴系统键盘上沿；联想列表和提示向上弹出（css/45）。
+    // 做法：聚焦时给弹窗加 .tmc-typing（标签输入再加 .tmc-typing-tags），把“键盘顶部到屏幕底部的距离”写进 --tmc-kbb：
+    //   布局视口高度 − (visualViewport.offsetTop + visualViewport.height)。键盘弹出 / 收起 / iOS 顶起页面时 visualViewport 会触发 resize / scroll，随时重算；
+    // 失焦后还原。输入框仍是原来的真实输入框（只是样式上悬浮），联想 / 校验 / 保存逻辑都不变。
     const vv = window.visualViewport;
     const isTypeEl = t => !!t && (t.id === 'edit-trans-desc' || t.id === 'edit-trans-tags' || (t.id === 'edit-trans-amount' && !t.readOnly));
     const fitTyping = () => {
         if (!modal.classList.contains('tmc-typing')) return;
-        const h = vv ? vv.height : window.innerHeight, top = vv ? vv.offsetTop : 0;
-        modal.style.setProperty('--tmc-vvh', Math.round(h) + 'px');
-        modal.style.setProperty('--tmc-vvt', Math.max(0, Math.round(top)) + 'px');
+        const lh = (document.documentElement && document.documentElement.clientHeight) || window.innerHeight;
+        const h = vv ? vv.height : lh, top = vv ? vv.offsetTop : 0;
+        modal.style.setProperty('--tmc-kbb', Math.max(0, Math.round(lh - (top + h))) + 'px');
         if (modal.scrollTop) modal.scrollTop = 0;
     };
     const endTyping = () => {
         modal.classList.remove('tmc-typing', 'tmc-typing-tags');
-        modal.style.removeProperty('--tmc-vvh'); modal.style.removeProperty('--tmc-vvt');
+        modal.style.removeProperty('--tmc-kbb');
     };
     form.addEventListener('focusin', e => {
         const t = e.target;
