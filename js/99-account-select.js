@@ -54,27 +54,6 @@ function accSelectBuild(selectId) {
     });
 }
 
-// 下拉定位：对齐触发器底部；紧凑记账窗口里胶囊较窄，下拉适当加宽并限制在屏幕内
-function _accDropdownPlace(selectId) {
-    const trigger = $('trigger-' + selectId);
-    const dropdown = $('dropdown-' + selectId);
-    if (!trigger || !dropdown) return;
-    const rect = trigger.getBoundingClientRect();
-    const compact = !!document.querySelector('#editTransactionModal .trans-modal-v2.trans-compact');
-    let width = rect.width;
-    let left = rect.left;
-    if (compact) {
-        width = Math.max(rect.width, Math.min(260, window.innerWidth - 16));
-        left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-        dropdown.style.maxHeight = Math.max(160, Math.min(320, window.innerHeight - rect.bottom - 12)) + 'px';
-    } else {
-        dropdown.style.maxHeight = '';
-    }
-    dropdown.style.left = left + 'px';
-    dropdown.style.width = width + 'px';
-    dropdown.style.top = rect.bottom + 'px';
-}
-
 function accSelectOpen(selectId) {
     // 先关闭其他
     ACC_SELECT_IDS.forEach(id => { if (id !== selectId) accSelectClose(id); });
@@ -84,7 +63,33 @@ function accSelectOpen(selectId) {
     if (!trigger || !dropdown) return;
     trigger.classList.add('open');
     dropdown.classList.add('open');
-    _accDropdownPlace(selectId);
+    _accSelectPlace(selectId);
+}
+
+/** fixed 定位：默认对齐触发器底部、宽度与触发器相同。
+ *  紧凑布局：账户胶囊在屏幕下半部，列表向上展开，宽度至少 240px（胶囊本身很窄）。 */
+function _accSelectPlace(selectId) {
+    const trigger = $('trigger-' + selectId);
+    const dropdown = $('dropdown-' + selectId);
+    if (!trigger || !dropdown) return;
+    const rect = trigger.getBoundingClientRect();
+    if (selectId === 'edit-trans-account' && typeof tmcOn === 'function' && tmcOn()) {
+        const w = Math.min(Math.max(rect.width, 240), window.innerWidth - 16);
+        const left = Math.max(8, Math.min(rect.left, window.innerWidth - 8 - w));
+        dropdown.classList.add('acc-up');
+        dropdown.style.left = left + 'px';
+        dropdown.style.width = w + 'px';
+        dropdown.style.top = 'auto';
+        dropdown.style.bottom = (window.innerHeight - rect.top) + 'px';
+        dropdown.style.maxHeight = Math.max(120, Math.min(300, rect.top - 12)) + 'px';
+        return;
+    }
+    dropdown.classList.remove('acc-up');
+    dropdown.style.bottom = '';
+    dropdown.style.maxHeight = '';
+    dropdown.style.left = rect.left + 'px';
+    dropdown.style.width = rect.width + 'px';
+    dropdown.style.top = rect.bottom + 'px';
 }
 
 function accSelectClose(selectId) {
@@ -96,7 +101,7 @@ function accSelectRepositionAll() {
     ACC_SELECT_IDS.forEach(id => {
         const dropdown = $('dropdown-' + id);
         if (!dropdown || !dropdown.classList.contains('open')) return;
-        _accDropdownPlace(id);
+        _accSelectPlace(id);
     });
 }
 
