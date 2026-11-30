@@ -40,7 +40,7 @@
         }
     })();
     </script>
-    <title id="app-title">记一笔 v5.3.0</title>
+    <title id="app-title">记一笔 v5.4.0</title>
     <!-- PWA -->
     <link rel="manifest" href="manifest.json">
     <meta name="mobile-web-app-capable" content="yes">
@@ -210,7 +210,7 @@
         </div>
     </div>
     <div style="position:absolute;bottom:16px;left:0;right:0;text-align:center;pointer-events:none;">
-        <span class="text-muted" style="font-size:0.7rem;" id="sidebar-version">version 5.3.0</span>
+        <span class="text-muted" style="font-size:0.7rem;" id="sidebar-version">version 5.4.0</span>
     </div>
 </div>
 <div id="app-wrapper" class="d-none">
@@ -652,6 +652,11 @@
                         <span>分类管理</span>
                         <i class="bi bi-chevron-right"></i>
                     </div>
+                    <div class="settings-menu-item" onclick="showSettingsSubpage('merchants')">
+                        <i class="bi bi-shop"></i>
+                        <span>商家</span>
+                        <i class="bi bi-chevron-right"></i>
+                    </div>
                     <div class="settings-menu-item" onclick="showSettingsSubpage('exchange-rate')">
                         <i class="bi bi-currency-exchange"></i>
                         <span>汇率设置</span>
@@ -880,6 +885,29 @@
                     <div class="card-body">
                         <p class="text-muted small mb-0">找出备注相近但分类不一致的交易，逐条提示修正。</p>
                     </div>
+                </div>
+            </div>
+
+            <!-- Sub-page: 商家（预设商家 + 商家支出统计） -->
+            <div id="settings-sub-merchants" class="settings-subpage">
+                <div class="subpage-header">
+                    <i class="bi bi-arrow-left" onclick="showSettingsMenu()"></i>
+                    <span>商家</span>
+                </div>
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-transparent fw-bold">预设商家</div>
+                    <div class="card-body pb-2">
+                        <div id="merchant-list" class="mb-1"></div>
+                        <form onsubmit="addMerchant(event)" class="input-group input-group-sm">
+                            <input type="text" class="form-control" id="new-merchant" placeholder="新商家名" required="" autocomplete="off">
+                            <button class="btn btn-outline-primary" type="submit">添加</button>
+                        </form>
+                        <p class="text-muted small mt-2 mb-0">记账时在备注里直接写商家名即可，可填可不填。预设的商家只用于下面的统计，并且在分类推荐、分类历史校对、备注历史建议里会被忽略（字母不分大小写）。</p>
+                    </div>
+                </div>
+                <div class="card shadow-sm">
+                    <div class="card-header bg-transparent fw-bold">商家支出统计</div>
+                    <div class="card-body" id="merchant-stats"></div>
                 </div>
             </div>
 
@@ -1147,7 +1175,7 @@
                 <div class="card shadow-sm">
                     <div class="card-body text-center py-4">
                         <h5>记一笔</h5>
-                        <p class="text-muted small">版本 <span id="settings-version">v5.3.0</span></p>
+                        <p class="text-muted small">版本 <span id="settings-version">v5.4.0</span></p>
                         <p class="text-muted small mb-0">个人财务记账 PWA 应用</p>
                     </div>
                 </div>
@@ -1778,6 +1806,7 @@
 <script src="js/86-theme-settings.js"></script>
 <script src="js/88-toast-syncbar.js"></script>
 <script src="js/90-settings.js"></script>
+<script src="js/91-merchants.js"></script>
 <script src="js/92-planned.js"></script>
 <script src="js/94-user-management.js"></script>
 <script src="js/96-tag-suggest.js"></script>
