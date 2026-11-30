@@ -40,7 +40,7 @@
         }
     })();
     </script>
-    <title id="app-title">记一笔 v5.4.0</title>
+    <title id="app-title">记一笔 v5.4.1</title>
     <!-- PWA -->
     <link rel="manifest" href="manifest.json">
     <meta name="mobile-web-app-capable" content="yes">
@@ -210,7 +210,7 @@
         </div>
     </div>
     <div style="position:absolute;bottom:16px;left:0;right:0;text-align:center;pointer-events:none;">
-        <span class="text-muted" style="font-size:0.7rem;" id="sidebar-version">version 5.4.0</span>
+        <span class="text-muted" style="font-size:0.7rem;" id="sidebar-version">version 5.4.1</span>
     </div>
 </div>
 <div id="app-wrapper" class="d-none">
@@ -883,9 +883,18 @@
                         </div>
                     </div>
                     <div class="card-body">
-                        <p class="text-muted small mb-0">找出备注相近但分类不一致的交易，逐条提示修正。</p>
+                        <p class="text-muted small mb-0">找出备注相近但分类不一致的交易，分组列出，勾选后一次修正。</p>
                     </div>
                 </div>
+            </div>
+
+            <!-- Sub-page: 分类历史校对（结果分组勾选） -->
+            <div id="settings-sub-cat-check" class="settings-subpage">
+                <div class="subpage-header">
+                    <i class="bi bi-arrow-left" onclick="showSettingsSubpage('categories')"></i>
+                    <span>分类历史校对</span>
+                </div>
+                <div id="cat-check-body"></div>
             </div>
 
             <!-- Sub-page: 商家（预设商家 + 商家支出统计） -->
@@ -902,7 +911,7 @@
                             <input type="text" class="form-control" id="new-merchant" placeholder="新商家名" required="" autocomplete="off">
                             <button class="btn btn-outline-primary" type="submit">添加</button>
                         </form>
-                        <p class="text-muted small mt-2 mb-0">记账时在备注里直接写商家名即可，可填可不填。预设的商家只用于下面的统计，并且在分类推荐、分类历史校对、备注历史建议里会被忽略（字母不分大小写）。</p>
+                        <p class="text-muted small mt-2 mb-0">在备注里写商家名即可，用于统计，并在备注建议中忽略。</p>
                     </div>
                 </div>
                 <div class="card shadow-sm">
@@ -1175,7 +1184,7 @@
                 <div class="card shadow-sm">
                     <div class="card-body text-center py-4">
                         <h5>记一笔</h5>
-                        <p class="text-muted small">版本 <span id="settings-version">v5.4.0</span></p>
+                        <p class="text-muted small">版本 <span id="settings-version">v5.4.1</span></p>
                         <p class="text-muted small mb-0">个人财务记账 PWA 应用</p>
                     </div>
                 </div>
