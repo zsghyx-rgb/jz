@@ -112,14 +112,13 @@ function setMerchantStatRange(r) {
     renderMerchantStats();
 }
 
-/** 按商家汇总支出。拆分交易按分录算（分录没写备注就用整笔的备注）；转账、余额基线不算。
+/** 按商家汇总支出（所有用户）。拆分交易按分录算（分录没写备注就用整笔的备注）；转账、余额基线不算。
  *  金额按统计页当前的币种折算。 */
 function computeMerchantStats(range) {
     const today = formatLocal(new Date());
     const prefix = range === 'month' ? today.slice(0, 7) : range === 'year' ? today.slice(0, 4) : '';
     const accMap = new Map(accounts.map(a => [String(a.id), a]));
     const byM = new Map();
-    const other = { count: 0, amount: 0 };
     transactions.forEach(t => {
         if (t.isTransfer || t._isBaseline) return;
         if (prefix && !String(t.date || '').startsWith(prefix)) return;
@@ -134,7 +133,7 @@ function computeMerchantStats(range) {
             if (a >= 0) return;                          // 只看支出
             const amt = convertAmt(-a, acc.currency);
             const m = merchantOfDesc(p.desc);
-            if (!m) { other.amount += amt; if (!counted.has('')) { counted.add(''); other.count++; } return; }
+            if (!m) return;
             let e = byM.get(m);
             if (!e) { e = { name: m, count: 0, amount: 0, last: '' }; byM.set(m, e); }
             e.amount += amt;
@@ -144,7 +143,7 @@ function computeMerchantStats(range) {
     });
     const rows = [...byM.values()].sort((a, b) => b.amount - a.amount);
     const cc = (typeof _chartCurrency === 'function') ? _chartCurrency() : { cur: 'RMB', sym: '¥' };
-    return { rows, other, cur: cc.cur, sym: cc.sym };
+    return { rows, cur: cc.cur, sym: cc.sym };
 }
 
 function renderMerchantStats() {
@@ -154,21 +153,19 @@ function renderMerchantStats() {
     const tabs = '<div class="btn-group btn-group-sm w-100 mb-3">' + ranges.map(([k, label]) =>
         `<button type="button" class="btn ${_merchStatRange === k ? 'btn-primary' : 'btn-outline-primary'}" onclick="setMerchantStatRange('${k}')">${label}</button>`).join('') + '</div>';
     if (!(merchants || []).length) {
-        box.innerHTML = tabs + '<div class="text-muted small">先在上面添加预设商家，这里才会有统计。</div>';
+        box.innerHTML = tabs + '<div class="text-muted small">添加商家后显示统计。</div>';
         return;
     }
     const s = computeMerchantStats(_merchStatRange);
     const fmt = n => s.sym + n.toFixed(2);
     let html = tabs;
     if (!s.rows.length) {
-        html += '<div class="text-muted small">这个时间范围内，备注里没有出现预设商家的支出。</div>';
+        html += '<div class="text-muted small">暂无数据。</div>';
     } else {
         html += '<div class="table-responsive"><table class="table table-sm align-middle mb-0">' +
             '<thead><tr><th>商家</th><th class="text-end">笔数</th><th class="text-end">支出</th><th class="text-end">最近</th></tr></thead><tbody>' +
             s.rows.map(r => `<tr><td>${_escHtml(r.name)}</td><td class="text-end">${r.count}</td><td class="text-end">${fmt(r.amount)}</td><td class="text-end text-muted small">${_escHtml(r.last.slice(2))}</td></tr>`).join('') +
             '</tbody></table></div>';
     }
-    html += `<div class="text-muted small mt-2">未识别商家的支出：${s.other.count} 笔 · ${fmt(s.other.amount)}。` +
-        `统计包含所有用户，金额按统计页当前币种（${_escHtml(s.cur)}）折算。</div>`;
     box.innerHTML = html;
 }
