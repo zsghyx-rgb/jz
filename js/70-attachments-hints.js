@@ -27,7 +27,9 @@ function descSimilarityScore(a, b) {
  * 返回 { category, accountId, count } 或 null
  */
 function findBestCategoryFromHistory(desc, type) {
-    if (!desc || desc.trim().length < 2) return null;
+    // 比较前先去掉预设商家名（不分大小写）：只写了商家名 / 去掉后不足 2 个字，就不推荐
+    const q = stripMerchants(desc || '').trim();
+    if (q.length < 2) return null;
     const pool = transactions.filter(t =>
         !t.isTransfer && t.ownerName === currentUserName && t.desc && t.category
     );
@@ -35,7 +37,7 @@ function findBestCategoryFromHistory(desc, type) {
 
     const catScores = {};
     pool.forEach(t => {
-        const score = descSimilarityScore(desc, t.desc);
+        const score = descSimilarityScore(q, stripMerchants(t.desc));
         if (score === 0) return;
         if (type === 'expense' && !categories.expense.includes(t.category)) return;
         if (type === 'income'  && !categories.income.includes(t.category))  return;
@@ -354,12 +356,15 @@ async function checkHistoryCategories() {
     const myTrans = transactions.filter(t =>
         !t.isTransfer && !t._isBaseline && t.ownerName === currentUserName && t.desc && !(t.items && t.items.length > 1)
     );
+    // 比较用“去掉预设商家名后的备注”，先算一遍存起来（下面是两两比较，别在内层反复算）
+    const strippedDesc = new Map(myTrans.map(x => [x, stripMerchants(x.desc).trim()]));
     myTrans.forEach(t => {
+        if (!strippedDesc.get(t)) return;                         // 备注只有商家名：没有可比的内容
         const type = t.amount > 0 ? 'income' : 'expense';
         const pool = myTrans.filter(x => x !== t && x.category && !(x.items && x.items.length > 1));
         const catScores = {};
         pool.forEach(x => {
-            const score = descSimilarityScore(t.desc, x.desc);
+            const score = descSimilarityScore(strippedDesc.get(t), strippedDesc.get(x));
             if (score === 0) return;
             if (type === 'expense' && !categories.expense.includes(x.category)) return;
             if (type === 'income'  && !categories.income.includes(x.category))  return;

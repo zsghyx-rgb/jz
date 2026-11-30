@@ -64,6 +64,7 @@ function showSettingsSubpage(name) {
     if (name === 'appearance') renderThemeSettings();     // 外观设置放进二级菜单，打开时刷新当前选中状态
     if (name === 'exchange-rate') renderExchangeRateSettings();
     if (name === 'categories') renderCategorySettings();
+    if (name === 'merchants') renderMerchantSettings();
     if (name === 'users') { renderUserManagement(); initPasswordHint(); renderHiddenAccountsList(); }
     if (name === 'password') initPasswordHint();
     if (name === 'data-sync') renderDataSyncStatus();   // 同步状态卡片

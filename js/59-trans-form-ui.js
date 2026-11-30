@@ -1,5 +1,5 @@
 // @file js/59-trans-form-ui.js
-// 新增/编辑支出收入的表单增强：数字键盘（支持 + − 算式，「再记 / 保存」在键盘里）、日期快捷（今天/昨天/前天）、保存并再记一笔、备注联想（选中后带出分类）。
+// 新增/编辑支出收入的表单增强：数字键盘（支持 + − 算式，「再记 / 保存」在键盘里）、日期快捷（今天/昨天/前天）、保存并再记一笔、备注联想（只提示、不可选）。
 
 /* ═══════════ 一、数字键盘 ═══════════
  * 金额输入框 #edit-trans-amount 在“数字键盘模式”下是只读的（不弹系统键盘），数字由页面里的键盘填入；
@@ -205,18 +205,19 @@ function submitTransAndContinue() {
     setTimeout(() => { _transKeepOpen = false; }, 0);
 }
 
-/* ═══════════ 四、备注联想（选中后只带出分类） ═══════════ */
+/* ═══════════ 四、备注联想（只提示：不能点选、不会填入；可滑动） ═══════════ */
+// 按“去掉预设商家名之后”的备注汇总（星巴克 拿铁 / 瑞幸 拿铁 都算“拿铁”），列表里显示的也是去掉商家名后的文字。
 let _descMatches = [];
 let _descCloseTimer = null;
 let _descIndexCache = { key: '', list: [] };
 
 function _buildDescIndex(type) {
-    const key = type + '|' + transactions.length + '|' + _statsDataVersion;
+    const key = type + '|' + transactions.length + '|' + _statsDataVersion + '|' + (merchants || []).join('\u0001');
     if (_descIndexCache.key === key) return _descIndexCache.list;
     const map = new Map();
     transactions.forEach(t => {
         if (t.isTransfer || t.items || t._isBaseline || t.ownerName !== currentUserName || t.type !== type) return;
-        const d = (t.desc || '').trim();
+        const d = stripMerchants((t.desc || '').trim()).trim();   // 去掉商家名；只剩商家名的备注不进建议
         if (!d) return;
         let e = map.get(d);
         if (!e) { e = { desc: d, count: 0, last: '', cats: {} }; map.set(d, e); }
@@ -249,7 +250,7 @@ function scheduleCloseDescSuggest() {
 function renderDescSuggest() {
     const ul = $('desc-suggest-list'), inp = $('edit-trans-desc');
     if (!ul || !inp) return;
-    const q = inp.value.trim();
+    const q = stripMerchants(inp.value.trim()).trim();         // 输入的内容也先去掉商家名；只输入了商家名就不出建议
     if (!q || _inSplitMode || document.activeElement !== inp) { hideDescSuggest(); return; }
     const type = $('edit-trans-type').value || 'expense';
     const ql = q.toLowerCase();
@@ -259,27 +260,14 @@ function renderDescSuggest() {
         const pa = a.desc.toLowerCase().startsWith(ql) ? 0 : 1, pb = b.desc.toLowerCase().startsWith(ql) ? 0 : 1;
         return pa - pb || b.count - a.count || (b.last || '').localeCompare(a.last || '');
     });
-    _descMatches = list.slice(0, 6);
+    _descMatches = list.slice(0, 10);
     if (!_descMatches.length) { hideDescSuggest(); return; }
-    ul.innerHTML = _descMatches.map((e, i) => {
+    ul.innerHTML = _descMatches.map(e => {
         const cat = _bestCategoryOf(e, type);
-        return `<li data-i="${i}"><span class="ds-text">${_escHtml(e.desc)}</span>`
+        return `<li><span class="ds-text">${_escHtml(e.desc)}</span>`
              + `<span class="ds-meta">${cat ? _escHtml(cat) + ' · ' : ''}${e.count}次</span></li>`;
     }).join('');
     ul.classList.add('open');
-}
-
-function pickDescSuggestion(i) {
-    const e = _descMatches[i];
-    if (!e) return;
-    const type = $('edit-trans-type').value || 'expense';
-    $('edit-trans-desc').value = e.desc;
-    const cat = _bestCategoryOf(e, type);
-    if (cat) applyDescHint('edit-trans-category', cat);            // 只带出分类（不带标签、金额）
-    hideDescSuggest();
-    const hint = $('edit-trans-desc-hint'); if (hint) hint.style.display = 'none';
-    $('edit-trans-desc').blur();
-    amountPadShow();                                               // 备注选好了，回到数字键盘继续输入金额
 }
 
 // 备注输入框：原有“相似备注推荐分类”提示 + 新的联想下拉；下拉出现时不再同时显示那条提示
@@ -321,15 +309,10 @@ document.addEventListener('DOMContentLoaded', () => {
         ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => kp.addEventListener(ev, stopBackTimer));
         kp.addEventListener('click', e => e.preventDefault());
     }
-    // 备注联想：用 pointerdown 选择，避免先触发输入框失焦把列表关掉
+    // 备注联想只是提示：不能点选。点 / 摸列表时不要让备注输入框失焦（否则列表会被关掉），所以拦下 mousedown；
+    // 注意不能拦 touchstart / pointerdown，那样会把手指滑动也吃掉，列表就没法滑了。
     const ul = $('desc-suggest-list');
-    if (ul) ul.addEventListener('pointerdown', e => {
-        const li = e.target.closest('li[data-i]');
-        if (!li) return;
-        e.preventDefault();
-        clearTimeout(_descCloseTimer);
-        pickDescSuggestion(Number(li.dataset.i));
-    });
+    if (ul) ul.addEventListener('mousedown', e => { e.preventDefault(); clearTimeout(_descCloseTimer); });
     // 点了备注/标签等文本输入框（会弹系统键盘）时，临时收起数字键盘，免得和系统键盘叠在一起
     const form = $('edit-transaction-form');
     if (form) form.addEventListener('focusin', e => {
