@@ -12,7 +12,23 @@ let _padFresh = false;         // 刚载入的已有金额：下一次按数字�
 let _padTempHidden = false;    // 点了备注/标签输入框时临时收起键盘（点金额区再显示）
 let _transKeepOpen = false;    // “保存并再记”：保存后窗口不关
 
-function _amtEl() { return $('edit-trans-amount'); }
+// 转账页也用这套键盘（5.5.2）：键盘节点跟着当前可见的表单走；转账里同一时刻只填一个框——转出金额，或跨币种时的转入金额
+let _trPadTarget = 'out';      // 'out' | 'in'
+function _transferActive() { const f = $('edit-transfer-form'); return !!f && f.style.display !== 'none'; }
+function _transferCross() { const w = $('transfer-in-wrap'); return !!w && w.style.display !== 'none'; }
+function _curMode() {           // 当前表单的模式：add | edit | view
+    const el = _transferActive() ? $('edit-transfer-mode') : $('edit-trans-mode');
+    return (el && el.value) || 'add';
+}
+function _amtEl() {
+    if (_transferActive()) return $(_trPadTarget === 'in' && _transferCross() ? 'edit-transfer-amount-in' : 'edit-transfer-amount-out');
+    return $('edit-trans-amount');
+}
+function _hintEl() {
+    if (!_transferActive()) return $('amount-expr-hint');
+    const el = _amtEl();
+    return $(el && el.id === 'edit-transfer-amount-in' ? 'transfer-expr-hint-in' : 'transfer-expr-hint-out');
+}
 
 // 算式求值：只支持 + −，忽略结尾多余的运算符；结果保留两位小数；无法解析返回 NaN
 function evalAmountExpr(s) {
@@ -34,7 +50,8 @@ function evalAmountExpr(s) {
 function _hasOperator(s) { return /[+\-]/.test(s.slice(1)) || /^-/.test(s); }
 
 function _updateExprHint() {
-    const hint = $('amount-expr-hint'), el = _amtEl();
+    const hint = _hintEl(), el = _amtEl();
+    ['amount-expr-hint', 'transfer-expr-hint-out', 'transfer-expr-hint-in'].forEach(id => { const h = $(id); if (h && h !== hint) h.style.display = 'none'; });
     if (!hint || !el) return;
     const s = el.value;
     if (_hasOperator(s)) {
@@ -50,11 +67,22 @@ function _updateExprHint() {
 
 // 把算式算成一个数字写回输入框（保存、切到系统键盘、进入拆分、切换收入/支出/转账之前调用）
 function commitTransAmount() {
-    const el = _amtEl();
-    if (!el || !_hasOperator(el.value)) { _updateExprHint(); return; }
-    const v = evalAmountExpr(el.value);
-    el.value = isNaN(v) ? '' : String(v);     // 结果 ≤ 0 时原样写回负数/0，由保存逻辑提示“请输入有效金额”
+    // 转账页有两个金额框（转出 / 转入），都要算；收支页只有一个
+    const els = _transferActive() ? [$('edit-transfer-amount-out'), $('edit-transfer-amount-in')] : [_amtEl()];
+    els.forEach(el => {
+        if (!el || !_hasOperator(el.value)) return;
+        const v = evalAmountExpr(el.value);
+        el.value = isNaN(v) ? '' : String(v);     // 结果 ≤ 0 时原样写回负数/0，由保存逻辑提示“请输入有效金额”
+    });
     _updateExprHint();
+    if (_transferActive() && typeof refreshTransferLayout === 'function') refreshTransferLayout();
+}
+
+// 转账：键盘改了金额框的内容后，走和手输一样的联动（同币种镜像到另一个框、跨币种估算 / 手动标记、合计提示）
+function _transferAmountChanged(el) {
+    if (!el || typeof handleEditTransferAmountChange !== 'function') return;
+    if (el.id === 'edit-transfer-amount-out') handleEditTransferAmountChange('out');
+    else if (el.id === 'edit-transfer-amount-in') handleEditTransferAmountChange('in');
 }
 
 function amountPadPress(k) {
@@ -86,13 +114,14 @@ function amountPadPress(k) {
     }
     el.value = s;
     _updateExprHint();
+    _transferAmountChanged(el);
 }
 
 /** 键盘左下角：新增 → 再记；编辑 → 删除 */
 function kpSyncLeft() {
     const left = $('kp-left');
     if (!left) return;
-    const del = ($('edit-trans-mode') ? $('edit-trans-mode').value : 'add') === 'edit';
+    const del = _curMode() === 'edit';
     left.textContent = del ? '删除' : '再记';
     left.classList.toggle('is-del', del);
 }
@@ -100,6 +129,14 @@ function kpSyncLeft() {
 /** 键盘上的「再记 / 保存」。返回 true 表示已处理（键盘事件据此不再当成数字键处理） */
 function kpKeyAction(k) {
     if (k !== 'left' && k !== 'save') return false;
+    if (_transferActive()) {                                      // 转账页：保存 → 提交转账表单；左下角 新增=再记（保存后窗口不关）/ 编辑=删除
+        const tf = $('edit-transfer-form');
+        if (k === 'left' && _curMode() === 'edit') { deleteCurrentTransfer(); return true; }
+        commitTransAmount();
+        _transKeepOpen = (k === 'left');
+        if (tf.requestSubmit) tf.requestSubmit(); else { const b = $('edit-transfer-submit-btn'); if (b) b.click(); }
+        return true;
+    }
     const submitBtn = $('edit-trans-submit-btn');
     if (submitBtn && submitBtn.disabled) {                       // 附件上传中：和底部保存按钮一样不允许提交
         if (typeof showToast === 'function') showToast('图片上传中，请稍候', 'info', 1800);
@@ -117,23 +154,47 @@ function kpKeyAction(k) {
     return true;
 }
 
+// 键盘节点只有一个，放在当前可见表单里（支出/收入表单或转账表单的保存栏之前）
+function _kpPlace(form) {
+    const kp = $('amount-keypad');
+    if (!kp || !form) return;
+    const bar = $(form.id === 'edit-transfer-form' ? 'transfer-amount-bar' : 'trans-amount-bar');
+    if (kp.parentNode !== form && bar && bar.parentNode === form) form.insertBefore(kp, bar);
+}
+
 // 键盘是否显示 + 输入框是只读还是可输入
 function amountPadSync() {
-    const kp = $('amount-keypad'), el = _amtEl(), form = $('edit-transaction-form');
-    if (!kp || !el || !form) return;
-    const mode = $('edit-trans-mode') ? $('edit-trans-mode').value : 'add';
-    const formVisible = form.style.display !== 'none';
+    const kp = $('amount-keypad'), el = _amtEl(), ef = $('edit-transaction-form'), tf = $('edit-transfer-form');
+    if (!kp || !el || !ef || !tf) return;
+    const onT = _transferActive();
+    const form = onT ? tf : ef, other = onT ? ef : tf;
+    _kpPlace(form);
+    const mode = _curMode();
     const padOn = _padMode === 'pad';
-    kp.style.display = (formVisible && mode !== 'view' && !_inSplitMode && padOn && !_padTempHidden) ? '' : 'none';
-    el.readOnly = padOn;
-    el.setAttribute('inputmode', padOn ? 'none' : 'decimal');
-    const tg = $('amount-kb-toggle');
-    if (tg) { tg.classList.toggle('active', !padOn); tg.title = padOn ? '改用系统键盘' : '改用数字键盘'; }
-    $('trans-amount-card')?.classList.toggle('pad-active', padOn && formVisible && !_inSplitMode);
+    const usable = mode !== 'view' && (onT || !_inSplitMode);     // 拆分只在收支表单里；只读查看不要键盘
+    kp.style.display = (usable && padOn && !_padTempHidden) ? '' : 'none';
+    ['edit-trans-amount', 'edit-transfer-amount-out', 'edit-transfer-amount-in'].forEach(id => {
+        const x = $(id);
+        if (!x) return;
+        x.readOnly = padOn;
+        x.setAttribute('inputmode', padOn ? 'none' : 'decimal');
+    });
+    ['amount-kb-toggle', 'transfer-kb-toggle'].forEach(id => {
+        const tg = $(id);
+        if (!tg) return;
+        tg.classList.toggle('active', !padOn);
+        tg.title = padOn ? '改用系统键盘' : '改用数字键盘';
+    });
+    $('trans-amount-card')?.classList.toggle('pad-active', padOn && !onT && !_inSplitMode);
+    // 转账：高亮键盘当前在填的那一行（转出 / 跨币种时的转入）
+    const tgtIn = _trPadTarget === 'in' && _transferCross();
+    $('transfer-out-row')?.classList.toggle('pad-target', padOn && onT && !tgtIn && _transferCross());
+    $('transfer-in-wrap')?.classList.toggle('pad-target', padOn && onT && tgtIn);
     // 数字键盘显示时，键盘里的「再记 / 保存」代替底部保存栏（css/40）；
     // 点了备注 / 标签（键盘临时收起）时底部栏也隐藏——输入完键盘自动回来，在键盘里保存；系统键盘模式 / 拆分 / 只读查看时才显示底部栏
     form.classList.toggle('kp-on', kp.style.display !== 'none');
-    form.classList.toggle('kp-typing', formVisible && mode !== 'view' && !_inSplitMode && padOn && _padTempHidden);
+    form.classList.toggle('kp-typing', usable && padOn && _padTempHidden);
+    other.classList.remove('kp-on', 'kp-typing');
     // 紧凑布局再同步胶囊文字 / 拆分按钮
     kpSyncLeft();
     if (typeof tmcSync === 'function') tmcSync();
@@ -156,6 +217,8 @@ function toggleAmountKeyboard() {
 }
 
 function amountPadReset() {           // “保存并再记”之后：金额清空，键盘回到可用状态
+    _trPadTarget = 'out';
+    if (_transferActive()) ['edit-transfer-amount-out', 'edit-transfer-amount-in'].forEach(id => { const x = $(id); if (x) x.value = ''; });
     const el = _amtEl();
     if (el) el.value = '';
     _padFresh = false; _padTempHidden = false;
@@ -279,7 +342,16 @@ function onTransDescInput() {
 
 /* ═══════════ 五、打开弹窗时的初始化 ═══════════ */
 // mode: 'add' | 'edit' | 'view'
+// 打开“编辑 / 查看转账”时（js/55 的 openEditTransfer 调用）：键盘从转出金额开始；已有金额，第一次按数字替换它
+function transferPadInit(mode) {
+    _trPadTarget = 'out';
+    _padTempHidden = false;
+    _padFresh = (mode === 'edit');
+    _transKeepOpen = false;
+}
+
 function transFormUiInit(mode) {
+    _trPadTarget = 'out';
     _padTempHidden = false;
     _padFresh = (mode === 'edit');                // 编辑已有交易：第一次按数字替换原金额
     _transKeepOpen = false;
@@ -313,24 +385,35 @@ document.addEventListener('DOMContentLoaded', () => {
     // 注意不能拦 touchstart / pointerdown，那样会把手指滑动也吃掉，列表就没法滑了。
     const ul = $('desc-suggest-list');
     if (ul) ul.addEventListener('mousedown', e => { e.preventDefault(); clearTimeout(_descCloseTimer); });
-    // 点了备注/标签等文本输入框（会弹系统键盘）时，临时收起数字键盘，免得和系统键盘叠在一起
-    const form = $('edit-transaction-form');
-    if (form) form.addEventListener('focusin', e => {
-        const t = e.target;
-        if (!t || t.id === 'edit-trans-amount') return;
-        if ((t.tagName === 'INPUT' && (!t.type || t.type === 'text' || t.type === 'search')) || t.tagName === 'TEXTAREA') {
-            _padTempHidden = true;
+    // 点了备注/标签/手续费等文本输入框（会弹系统键盘）时，临时收起数字键盘，免得和系统键盘叠在一起
+    const isAmtId = id => id === 'edit-trans-amount' || id === 'edit-transfer-amount-out' || id === 'edit-transfer-amount-in';
+    const isTextEl = t => !!t && ((t.tagName === 'INPUT' && (!t.type || t.type === 'text' || t.type === 'search')) || t.tagName === 'TEXTAREA');
+    [$('edit-transaction-form'), $('edit-transfer-form')].forEach(form => {
+        if (!form) return;
+        form.addEventListener('focusin', e => {
+            const t = e.target;
+            if (!t || isAmtId(t.id)) return;
+            if (isTextEl(t)) { _padTempHidden = true; amountPadSync(); }
+        });
+        // 备注 / 标签 / 手续费输入完（失焦）后，数字键盘自动回来（不用再点一下金额区）
+        form.addEventListener('focusout', () => setTimeout(() => {
+            if (!_padTempHidden) return;
+            const a = document.activeElement;
+            if (a && form.contains(a) && !isAmtId(a.id) && isTextEl(a)) return;
+            _padTempHidden = false;
             amountPadSync();
-        }
+        }, 80));
     });
-    // 备注 / 标签输入完（失焦）后，数字键盘自动回来（不用再点一下金额区）
-    if (form) form.addEventListener('focusout', () => setTimeout(() => {
-        if (!_padTempHidden) return;
-        const a = document.activeElement;
-        const typing = a && form.contains(a) && a.id !== 'edit-trans-amount' &&
-            ((a.tagName === 'INPUT' && (!a.type || a.type === 'text' || a.type === 'search')) || a.tagName === 'TEXTAREA');
-        if (typing) return;
-        _padTempHidden = false;
-        amountPadSync();
-    }, 80));
+    // 转账：点“转账金额 / 转入金额”那一块 = 让键盘填那一个框（并显示键盘）；换了框，第一次按数字会替换里面已有的数
+    const pickTransferTarget = t => {
+        if (t === 'in' && !_transferCross()) t = 'out';
+        const changed = _trPadTarget !== t;
+        _trPadTarget = t;
+        if (changed) { const el = _amtEl(); _padFresh = !!(el && el.value !== ''); }
+        amountPadShow();
+        _updateExprHint();
+    };
+    const outRow = $('transfer-out-row'), inRow = $('transfer-in-wrap');
+    if (outRow) outRow.addEventListener('click', e => { if (!e.target.closest('a')) pickTransferTarget('out'); });
+    if (inRow) inRow.addEventListener('click', e => { if (!e.target.closest('a')) pickTransferTarget('in'); });
 });
