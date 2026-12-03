@@ -77,6 +77,7 @@ function clearUnsavedFlag() {
         }
     }
     keysToRemove.forEach(key => localStorage.removeItem(key));
+    if (typeof _refreshSettingsUserCard === 'function') _refreshSettingsUserCard();
 }
 
 /**

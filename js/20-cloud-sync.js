@@ -726,6 +726,7 @@ async function incSync(manual = false, forcePush = false) {
         showToast('同步失败：' + err.message, 'error', 0);
     } finally {
         driveIsSyncing = false;
+        if (typeof _refreshSettingsUserCard === 'function') _refreshSettingsUserCard();
         // 同步期间又改过数据：不能因为这次同步结束就认为“已全部上传”，再排一次自动同步
         if (_editSeq !== seqAtStart) {
             hasUnsavedChanges = true;
@@ -777,6 +778,7 @@ async function incBackgroundSync() {
         showToast('同步失败：' + msg, 'error', 0);
     } finally {
         driveIsSyncing = false;
+        if (typeof _refreshSettingsUserCard === 'function') _refreshSettingsUserCard();
         // 同步结束后再检查进入提醒（若登录时已检查过，函数内部会直接返回）
         if (typeof checkEntryReminders === 'function') setTimeout(checkEntryReminders, 400);
     }
