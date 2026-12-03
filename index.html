@@ -41,7 +41,7 @@
         }
     })();
     </script>
-    <title id="app-title">记一笔 v5.5.1</title>
+    <title id="app-title">记一笔 v5.5.2</title>
     <!-- PWA -->
     <link rel="manifest" href="manifest.json">
     <meta name="mobile-web-app-capable" content="yes">
@@ -212,7 +212,7 @@
         </div>
     </div>
     <div style="position:absolute;bottom:16px;left:0;right:0;text-align:center;pointer-events:none;">
-        <span class="text-muted" style="font-size:0.7rem;" id="sidebar-version">version 5.5.1</span>
+        <span class="text-muted" style="font-size:0.7rem;" id="sidebar-version">version 5.5.2</span>
     </div>
 </div>
 <div id="app-wrapper" class="d-none">
@@ -1191,7 +1191,7 @@
                 <div class="card shadow-sm">
                     <div class="card-body text-center py-4">
                         <h5>记一笔</h5>
-                        <p class="text-muted small">版本 <span id="settings-version">v5.5.1</span></p>
+                        <p class="text-muted small">版本 <span id="settings-version">v5.5.2</span></p>
                         <p class="text-muted small mb-0">个人财务记账 PWA 应用</p>
                     </div>
                 </div>
@@ -1672,12 +1672,14 @@
 
                         <!-- 转账金额：一个大金额；只有跨币种时才出现“转入金额” -->
                         <div class="tm-card tm-amount-card tm-transfer-amount-card">
-                            <div class="transfer-main-amount">
+                            <div class="transfer-main-amount" id="transfer-out-row">
                                 <label class="amt-label" for="edit-transfer-amount-out">转账金额</label>
                                 <div class="transfer-amount-input-row">
                                     <span class="amount-currency" id="transfer-currency-out">¥</span>
-                                    <input type="text" inputmode="decimal" placeholder="0.00" class="amount-input-v2 transfer-amount-input decimal-input" id="edit-transfer-amount-out" oninput="handleEditTransferAmountChange('out')" required="">
+                                    <input type="text" inputmode="none" readonly placeholder="0.00" class="amount-input-v2 transfer-amount-input decimal-input" id="edit-transfer-amount-out" oninput="handleEditTransferAmountChange('out')" required="">
+                                    <button type="button" class="amount-kb-toggle" id="transfer-kb-toggle" title="切换系统键盘 / 数字键盘" onclick="event.stopPropagation();toggleAmountKeyboard()"><i class="bi bi-keyboard"></i></button>
                                 </div>
+                                <div class="amount-expr-hint" id="transfer-expr-hint-out" style="display:none;"></div>
                             </div>
                             <div class="transfer-in-wrap" id="transfer-in-wrap" style="display:none;">
                                 <div class="transfer-in-head">
@@ -1686,8 +1688,9 @@
                                 </div>
                                 <div class="transfer-amount-input-row">
                                     <span class="amount-currency" id="transfer-currency-in">¥</span>
-                                    <input type="text" inputmode="decimal" placeholder="0.00" class="amount-input-v2 transfer-amount-input decimal-input" id="edit-transfer-amount-in" oninput="handleEditTransferAmountChange('in')">
+                                    <input type="text" inputmode="none" readonly placeholder="0.00" class="amount-input-v2 transfer-amount-input decimal-input" id="edit-transfer-amount-in" oninput="handleEditTransferAmountChange('in')">
                                 </div>
+                                <div class="amount-expr-hint" id="transfer-expr-hint-in" style="display:none;"></div>
                             </div>
                         </div>
 
