@@ -781,7 +781,15 @@
 /* 底部保存栏：数字键盘显示时由键盘里的「保存」代替；点了备注 / 标签（键盘临时收起，输入完自动回来）时也隐藏；
    只有系统键盘模式 / 拆分 / 只读查看这几种键盘不会回来的情况才出现 */
 #edit-transaction-form.kp-on #trans-amount-bar,
-#edit-transaction-form.kp-typing #trans-amount-bar { display: none; }
+#edit-transaction-form.kp-typing #trans-amount-bar,
+#edit-transfer-form.kp-on #transfer-amount-bar,
+#edit-transfer-form.kp-typing #transfer-amount-bar { display: none; }
+
+/* 转账页（5.5.2）：转出 / 转入金额也用这套键盘。键盘在填的那一行下面画一条主色线（只在跨币种、有两个金额行时才有意义） */
+.transfer-main-amount, .transfer-in-wrap { cursor: pointer; }
+.transfer-main-amount.pad-target, .transfer-in-wrap.pad-target { box-shadow: inset 0 -2px 0 var(--bs-primary); }
+.transfer-amount-input-row .amount-kb-toggle { margin-left: 2px; }
+.transfer-main-amount .amount-expr-hint, .transfer-in-wrap .amount-expr-hint { text-align: center; padding-top: 0; font-size: 0.85rem; }
 
 .tm-date-chips { display: flex; gap: 6px; padding: 8px 2px 2px; }
 .tm-date-chips button {
