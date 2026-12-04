@@ -157,7 +157,7 @@ function renderMerchantStats() {
         return;
     }
     const s = computeMerchantStats(_merchStatRange);
-    const fmt = n => s.sym + n.toFixed(2);
+    const fmt = n => formatMoney(n, s.sym);
     let html = tabs;
     if (!s.rows.length) {
         html += '<div class="text-muted small">暂无数据。</div>';

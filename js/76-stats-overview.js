@@ -188,7 +188,7 @@ function renderStatsOverview(inc, exp) {
     const set = (id, cls, txt) => { const el = $(id); el.className = `${cls} ${hid}`; el.innerText = txt; };
     set('stat-expense-display', 'so-amount stat-number is-expense', sym + formatAmount(spent, cur));
     set('stat-income-display', 'stat-number is-income', sym + formatAmount(inc, cur));
-    set('stat-net-display', 'stat-number is-net', sym + formatAmount(inc + exp, cur));
+    set('stat-net-display', 'stat-number is-net', formatMoney(inc + exp, sym));
 
     // 对比上一期间 + 日均
     const chips = [];
@@ -381,7 +381,7 @@ function renderTrend6Chart() {
             maintainAspectRatio: false, animation: { duration: 0 },
             plugins: {
                 legend: { display: true, position: 'bottom', labels: { color: th.text, boxWidth: 10, boxHeight: 10 } },
-                tooltip: { callbacks: { label: c => ` ${c.dataset.label} ${sym}${formatAmount(c.parsed.y, cur)}${c.dataset.label === '结余' && c.parsed.y < 0 ? '（超支）' : ''}` } }
+                tooltip: { callbacks: { label: c => ` ${c.dataset.label} ${formatMoney(c.parsed.y, sym)}${c.dataset.label === '结余' && c.parsed.y < 0 ? '（超支）' : ''}` } }
             },
             scales: { x: { grid: { display: false }, ticks: { color: th.muted } }, y: { beginAtZero: true, grid: { color: th.grid }, ticks: { color: th.muted, callback: v => sym + _compactMoney(v) } } },
             onClick(e, els) { if (els.length) { const x = months[els[0].index]; if (x) statsGoToMonth(x.y, x.m); } }
