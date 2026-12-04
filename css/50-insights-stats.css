@@ -19,6 +19,12 @@
     font-size: 0.8rem; font-weight: 600; color: var(--bs-secondary-color);
     text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px;
 }
+.insight-ic { margin-right: 5px; vertical-align: -0.08em; }
+.insight-card-title .insight-ic { color: var(--app-primary, var(--bs-primary)); }
+.insight-today-plan .insight-ic { color: var(--app-transfer); }
+.insight-row .insight-ic { margin-right: 4px; font-size: 0.78rem; }
+.insight-row .insight-ic-up { color: var(--app-expense); }
+.insight-row .insight-ic-new { color: var(--app-primary, var(--bs-primary)); }
 .insight-row {
     display: flex; justify-content: space-between; align-items: center;
     padding: 5px 0; border-bottom: 1px solid var(--bs-border-color);
