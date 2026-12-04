@@ -37,9 +37,9 @@ function getAccountVisual(acc) {
     return { icon, color: type === 'Liability' ? 'var(--cat-orange)' : ACCOUNT_FALLBACK_COLORS[n % ACCOUNT_FALLBACK_COLORS.length] };
 }
 
-/** 币种小字：人民币是默认币种，不显示；其他币种才显示。 */
+/** 币种小字：所有币种都显示（包括人民币）。 */
 function _accCurrencyTag(acc) {
-    return acc.currency && acc.currency !== 'RMB' ? acc.currency : '';
+    return acc.currency || '';
 }
 
 function renderAccounts() {
