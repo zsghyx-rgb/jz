@@ -10,6 +10,7 @@ const STATS_CHART_DEFS = [
     { id: 'daily',      group: 'main', def: true,  name: '每日支出',        desc: '每天花了多少，点某一天看明细', inst: 'daily' },
     { id: 'ranking',    group: 'more', def: false, name: '支出排行（柱状）', desc: '按分类从高到低的柱状图', inst: 'expense' },
     { id: 'tags',       group: 'more', def: true,  name: '标签统计',        desc: '按标签汇总支出', inst: 'tags' },
+    { id: 'merchants',  group: 'more', def: true,  name: '备注统计',        desc: '按备注里的预设商家汇总支出，点一下看明细', inst: 'merchants' },
     { id: 'catTrend',   group: 'more', def: true,  name: '单类别趋势',      desc: '选一个分类，看它随时间的变化', inst: 'cattrend' },
     { id: 'totalTrend', group: 'more', def: true,  name: '总支出趋势',      desc: '所选期间内的总支出变化', inst: 'totalExpense' },
     { id: 'assets',     group: 'more', def: true,  name: '历史资产趋势',    desc: '净资产随时间的变化（点开才绘制）', inst: 'assetHistory' }
