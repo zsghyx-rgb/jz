@@ -223,3 +223,10 @@
 .chart-switch-row .form-switch { margin: 0; padding-left: 0; min-height: 0; display: flex; }
 .chart-switch-row .form-switch .form-check-input { margin: 0; float: none; width: 2.6em; height: 1.4em; }
 .chart-switch-open { margin-top: 6px; }
+
+/* 统计页标题行：标题后面跟月导航（‹ 本月 ›），筛选 / 智能提醒靠右；按钮高度和 .page-tools 里的一致 */
+#view-stats .page-title { flex: 0 0 auto; }
+#view-stats .page-title-row .page-tools { margin-left: auto; }
+#stats-month-nav { gap: 4px; min-width: 0; flex-shrink: 1; }
+#stats-month-nav .btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 10px; }
+#stats-month-label { min-width: 5.6em; font-size: 0.8rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
