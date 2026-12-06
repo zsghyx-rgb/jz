@@ -16,13 +16,20 @@ function getAccountDisplayName(acc) {
  * 只是显示层的推断，不写进数据。
  */
 const ACCOUNT_VISUAL_RULES = [
+    // 顺序有讲究：先匹配到的生效。信用卡 > 支付平台 > 压岁钱 / 零花钱 / 儿童 > 现金 / 投资 / 公积金 > 银行 > 储蓄 > 借记卡
     { re: /信用卡|花呗|白条|借呗|credit|visa|master/i, icon: 'bi-credit-card-2-front', color: 'var(--cat-orange)' },
-    { re: /支付宝|alipay/i,                             icon: 'bi-wallet2',             color: 'var(--cat-blue)' },
-    { re: /微信|wechat|零钱/i,                           icon: 'bi-chat-dots',           color: 'var(--cat-green)' },
+    { re: /paypal|贝宝/i,                               icon: 'bi-paypal',              color: 'var(--cat-blue)' },
+    { re: /支付宝|alipay/i,                             icon: 'bi-alipay',              color: 'var(--cat-blue)' },
+    { re: /微信|wechat|零钱/i,                           icon: 'bi-wechat',              color: 'var(--cat-green)' },
+    { re: /压岁钱/,                                      icon: 'bi-envelope-heart',      color: 'var(--cat-red)' },
+    { re: /零花钱/,                                      icon: 'bi-coin',                color: 'var(--cat-yellow)' },
+    { re: /儿童/,                                        icon: 'bi-balloon-heart',       color: 'var(--cat-pink)' },
     { re: /现金|cash/i,                                  icon: 'bi-cash-coin',           color: 'var(--cat-green)' },
     { re: /基金|股票|证券|投资|理财|fund|stock/i,        icon: 'bi-graph-up-arrow',      color: 'var(--cat-purple)' },
     { re: /公积金|社保|养老|保险/,                        icon: 'bi-shield-check',        color: 'var(--cat-teal)' },
-    { re: /银行|储蓄|借记|bank|卡/i,                      icon: 'bi-bank',                color: 'var(--cat-blue)' },
+    { re: /银行|bank/i,                                  icon: 'bi-bank',                color: 'var(--cat-blue)' },   // 各家银行（中国 / 农业 / 建设 / 平安 / 江苏…）图标库里没有各自的 logo，统一用银行图标
+    { re: /储蓄|存款|saving/i,                           icon: 'bi-piggy-bank',          color: 'var(--cat-cyan)' },
+    { re: /借记|卡/,                                     icon: 'bi-bank',                color: 'var(--cat-blue)' },
     { re: /借出|欠款|应收/,                               icon: 'bi-hourglass-split',     color: 'var(--cat-yellow)' },
 ];
 const ACCOUNT_FALLBACK_COLORS = ['var(--cat-blue)', 'var(--cat-teal)', 'var(--cat-indigo)', 'var(--cat-cyan)', 'var(--cat-pink)', 'var(--cat-coffee)'];
