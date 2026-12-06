@@ -16,13 +16,14 @@ function getAccountDisplayName(acc) {
  * 只是显示层的推断，不写进数据。
  */
 const ACCOUNT_VISUAL_RULES = [
-    // 顺序有讲究：先匹配到的生效。信用卡 > 支付平台 > 压岁钱 / 零花钱 / 儿童 > 现金 / 投资 / 公积金 > 银行 > 储蓄 > 借记卡
+    // 顺序有讲究：先匹配到的生效。信用卡 > 支付平台 > 压岁钱 / 零花钱 / 硬币 / 儿童 > 现金 / 投资 / 公积金 > 银行 > 储蓄 > 借记卡
     { re: /信用卡|花呗|白条|借呗|credit|visa|master/i, icon: 'bi-credit-card-2-front', color: 'var(--cat-orange)' },
     { re: /paypal|贝宝/i,                               icon: 'bi-paypal',              color: 'var(--cat-blue)' },
     { re: /支付宝|alipay/i,                             icon: 'bi-alipay',              color: 'var(--cat-blue)' },
     { re: /微信|wechat|零钱/i,                           icon: 'bi-wechat',              color: 'var(--cat-green)' },
     { re: /压岁钱/,                                      icon: 'bi-envelope-heart',      color: 'var(--cat-red)' },
-    { re: /零花钱/,                                      icon: 'bi-coin',                color: 'var(--cat-yellow)' },
+    { re: /零花钱/,                                      icon: 'bi-cash-coin',           color: 'var(--cat-yellow)' },   // 和“现金”同一个图标，靠颜色区分（零花钱黄、现金绿）
+    { re: /硬币/,                                        icon: 'bi-coin',                color: 'var(--cat-coffee)' },   // 英文 coin 不匹配，免得误中 bitcoin
     { re: /儿童/,                                        icon: 'bi-balloon-heart',       color: 'var(--cat-pink)' },
     { re: /现金|cash/i,                                  icon: 'bi-cash-coin',           color: 'var(--cat-green)' },
     { re: /基金|股票|证券|投资|理财|fund|stock/i,        icon: 'bi-graph-up-arrow',      color: 'var(--cat-purple)' },
