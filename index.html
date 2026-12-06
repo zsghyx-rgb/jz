@@ -41,7 +41,7 @@
         }
     })();
     </script>
-    <title id="app-title">记一笔 v5.5.6</title>
+    <title id="app-title">记一笔 v5.5.7</title>
     <!-- PWA -->
     <link rel="manifest" href="manifest.json">
     <meta name="mobile-web-app-capable" content="yes">
@@ -212,7 +212,7 @@
         </div>
     </div>
     <div style="position:absolute;bottom:16px;left:0;right:0;text-align:center;pointer-events:none;">
-        <span class="text-muted" style="font-size:0.7rem;" id="sidebar-version">version 5.5.6</span>
+        <span class="text-muted" style="font-size:0.7rem;" id="sidebar-version">version 5.5.7</span>
     </div>
 </div>
 <div id="app-wrapper" class="d-none">
@@ -665,7 +665,7 @@
                     </div>
                     <div class="settings-menu-item" onclick="showSettingsSubpage('merchants')">
                         <i class="bi bi-shop"></i>
-                        <span>商家</span>
+                        <span>备注统计</span>
                         <i class="bi bi-chevron-right"></i>
                     </div>
                     <div class="settings-menu-item" onclick="showSettingsSubpage('exchange-rate')">
@@ -913,21 +913,21 @@
                 <div id="cat-check-body"></div>
             </div>
 
-            <!-- Sub-page: 商家（预设商家；统计在统计页的“备注统计”） -->
+            <!-- Sub-page: 备注统计（备注关键词；统计在统计页的“备注统计”卡片） -->
             <div id="settings-sub-merchants" class="settings-subpage">
                 <div class="subpage-header">
                     <i class="bi bi-arrow-left" onclick="showSettingsMenu()"></i>
-                    <span>商家</span>
+                    <span>备注统计</span>
                 </div>
                 <div class="card shadow-sm mb-3">
-                    <div class="card-header bg-transparent fw-bold">预设商家</div>
+                    <div class="card-header bg-transparent fw-bold">备注关键词</div>
                     <div class="card-body pb-2">
                         <div id="merchant-list" class="mb-1"></div>
                         <form onsubmit="addMerchant(event)" class="input-group input-group-sm">
-                            <input type="text" class="form-control" id="new-merchant" placeholder="新商家名" required="" autocomplete="off">
+                            <input type="text" class="form-control" id="new-merchant" placeholder="新关键词" required="" autocomplete="off">
                             <button class="btn btn-outline-primary" type="submit">添加</button>
                         </form>
-                        <p class="text-muted small mt-2 mb-0">在备注里写商家名即可，用于统计页的“备注统计”，并在备注建议中忽略。一笔备注只取第一个商家。</p>
+                        <p class="text-muted small mt-2 mb-0">在备注里写上这些关键词（比如商家名）即可，用于统计页的“备注统计”，并在备注建议中忽略。一笔备注只取第一个关键词。</p>
                     </div>
                 </div>
             </div>
@@ -1196,7 +1196,7 @@
                 <div class="card shadow-sm">
                     <div class="card-body text-center py-4">
                         <h5>记一笔</h5>
-                        <p class="text-muted small">版本 <span id="settings-version">v5.5.6</span></p>
+                        <p class="text-muted small">版本 <span id="settings-version">v5.5.7</span></p>
                         <p class="text-muted small mb-0">个人财务记账 PWA 应用</p>
                     </div>
                 </div>
