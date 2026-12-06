@@ -224,9 +224,12 @@
 .chart-switch-row .form-switch .form-check-input { margin: 0; float: none; width: 2.6em; height: 1.4em; }
 .chart-switch-open { margin-top: 6px; }
 
-/* 统计页标题行：标题后面跟月导航（‹ 本月 ›），筛选 / 智能提醒靠右；按钮高度和 .page-tools 里的一致 */
-#view-stats .page-title { flex: 0 0 auto; }
-#view-stats .page-title-row .page-tools { margin-left: auto; }
-#stats-month-nav { gap: 4px; min-width: 0; flex-shrink: 1; }
+/* 统计页标题行：三列——标题靠左、月导航（‹ 本月 ›）居中、筛选 / 智能提醒靠右；左右两列等宽，所以导航正好在整行正中。
+   按钮高度和 .page-tools 里的一致（36px），上一月 / 下一月加宽，好点。 */
+#view-stats .page-title-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+#view-stats .page-title { flex: none; justify-self: start; }
+#view-stats .page-title-row .page-tools { justify-self: end; }
+#stats-month-nav { gap: 4px; min-width: 0; }
 #stats-month-nav .btn { display: inline-flex; align-items: center; justify-content: center; height: 36px; padding: 0 10px; }
-#stats-month-label { min-width: 5.6em; font-size: 0.8rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#stats-prev-month-btn, #stats-next-month-btn { min-width: 46px; font-size: 1.1rem; }
+#stats-month-label { min-width: 6.4em; font-size: 0.8rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
