@@ -64,7 +64,7 @@ function merchantOfDesc(desc) {
     return m ? (_merchMap.get(m[0].toLowerCase()) || '') : '';
 }
 
-/* ═══════════ 设置 › 商家 ═══════════ */
+/* ═══════════ 设置 › 备注统计（备注关键词） ═══════════ */
 
 function renderMerchantSettings() {
     const box = $('merchant-list');
@@ -74,9 +74,9 @@ function renderMerchantSettings() {
         ? list.map((m, i) =>
             `<span class="d-inline-flex align-items-center gap-1 border rounded-pill ps-3 pe-1 py-1 me-2 mb-2 bg-body-secondary">` +
             `<span>${_escHtml(m)}</span>` +
-            `<button type="button" class="btn btn-sm py-0 px-1 text-danger" onclick="removeMerchant(${i})" title="删除商家" aria-label="删除商家"><i class="bi bi-x-lg"></i></button>` +
+            `<button type="button" class="btn btn-sm py-0 px-1 text-danger" onclick="removeMerchant(${i})" title="删除关键词" aria-label="删除关键词"><i class="bi bi-x-lg"></i></button>` +
             `</span>`).join('')
-        : '<div class="text-muted small mb-2">还没有预设商家</div>';
+        : '<div class="text-muted small mb-2">还没有备注关键词</div>';
 }
 
 function addMerchant(e) {
@@ -86,7 +86,7 @@ function addMerchant(e) {
     if (!val) return;
     if (!Array.isArray(merchants)) merchants = [];
     if (merchants.some(m => String(m).trim().toLowerCase() === val.toLowerCase())) {
-        showToast(`商家「${val}」已存在`, 'warning', 2200);
+        showToast(`关键词「${val}」已存在`, 'warning', 2200);
         return;
     }
     merchants.push(val);
@@ -94,7 +94,7 @@ function addMerchant(e) {
     markConfigUpdated(); saveUserData(); triggerAutoSave();
     renderMerchantSettings();
     _statsRenderedKey = '';        // 统计页的备注统计要按新的商家列表重算
-    showToast(`商家「${val}」已添加`, 'success', 2200);
+    showToast(`关键词「${val}」已添加`, 'success', 2200);
 }
 
 function removeMerchant(idx) {
@@ -104,7 +104,7 @@ function removeMerchant(idx) {
     markConfigUpdated(); saveUserData(); triggerAutoSave();
     renderMerchantSettings();
     _statsRenderedKey = '';
-    showToast(`商家「${name}」已删除`, 'success', 2200);
+    showToast(`关键词「${name}」已删除`, 'success', 2200);
 }
 
 /* ═══════════ 统计页 › 备注统计 ═══════════ */
@@ -155,11 +155,11 @@ function renderMerchantCard(data) {
     if (!list) return;
     const sub = $('merch-stat-sub');
     const note = msg => { _merchStatMeta = null; if (sub) sub.textContent = ''; list.innerHTML = `<div class="text-muted small text-center py-3">${msg}</div>`; };
-    if (!(merchants || []).length) return note('还没有预设商家，到 设置 › 商家 添加后显示。');
+    if (!(merchants || []).length) return note('还没有备注关键词，到 设置 › 备注统计 添加后显示。');
     const s = computeMerchantStats(data);
-    if (!s.rows.length) return note('这段时间的备注里没有出现预设商家。');
+    if (!s.rows.length) return note('这段时间的备注里没有出现预设的关键词。');
     _merchStatMeta = { rows: s.rows, data };
-    if (sub) sub.textContent = `${s.rows.length} 个商家`;
+    if (sub) sub.textContent = `${s.rows.length} 个备注关键词`;
     const hid = amountsHidden ? 'amount-hidden' : '';
     const TOP = 8, max = s.rows[0].amount || 1;
     const shown = _merchExpanded ? s.rows : s.rows.slice(0, TOP);
@@ -174,7 +174,7 @@ function renderMerchantCard(data) {
         </div>`;
     }).join('');
     if (s.rows.length > TOP) {
-        html += `<button type="button" class="cs-more" onclick="toggleMerchantAll()">${_merchExpanded ? '收起' : `展开全部 ${s.rows.length} 个商家`}</button>`;
+        html += `<button type="button" class="cs-more" onclick="toggleMerchantAll()">${_merchExpanded ? '收起' : `展开全部 ${s.rows.length} 个备注关键词`}</button>`;
     }
     list.innerHTML = html;
 }
