@@ -411,6 +411,9 @@ a { color: var(--app-link, var(--app-primary)); }
     min-width: 0;
 }
 
+/* 标题行（备注/分类 + 标签 + 附件）：太长时不再用省略号，手指左右滑动即可看全文。
+   不显示滚动条；右侧 16px 渐隐提示“后面还有”，::after 留出等宽空位，滑到头时最后一个字不会被渐隐盖住。
+   上下滑动仍然交给页面滚动（本元素只横向滚动）。 */
 .tx-row-cat {
     display: flex;
     align-items: center;
@@ -420,9 +423,17 @@ a { color: var(--app-link, var(--app-primary)); }
     font-weight: 650;
     color: var(--app-text);
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
 }
+.tx-row-cat::-webkit-scrollbar { display: none; }
+.tx-row-cat > * { flex: 0 0 auto; }
+.tx-row-cat::after { content: ''; flex: 0 0 16px; }
 
 .tx-row-cat .tx-tag {
     color: var(--app-muted);
